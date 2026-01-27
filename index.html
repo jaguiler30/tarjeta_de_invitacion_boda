@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Invitación de Boda</title>
+
+  <!-- Fuentes elegantes -->
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display&family=Great+Vibes&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(#fdf6f0, #fbe9e7);
+      font-family: 'Playfair Display', serif;
+      text-align: center;
+      color: #5a3e36;
+    }
+
+    .card {
+      max-width: 420px;
+      margin: 30px auto;
+      background: white;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+
+    h1 {
+      font-family: 'Great Vibes', cursive;
+      font-size: 48px;
+      margin-bottom: 5px;
+    }
+
+    h2 {
+      font-size: 20px;
+      margin-top: 0;
+    }
+
+    .foto {
+      width: 100%;
+      border-radius: 15px;
+      margin-top: 15px;
+    }
+
+    .info {
+      margin: 12px 0;
+      font-size: 16px;
+    }
+
+    .contador {
+      font-size: 20px;
+      font-weight: bold;
+      margin: 15px 0;
+      color: #b3875d;
+    }
+
+    .dresscode {
+      background: #f7efe9;
+      border-radius: 15px;
+      padding: 10px;
+      margin-top: 15px;
+    }
+
+    button {
+      background: #c89b6d;
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      margin: 8px;
+      border-radius: 25px;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #b3875d;
+    }
+
+    audio {
+      margin-top: 15px;
+      width: 100%;
+    }
+
+    footer {
+      margin-top: 15px;
+      font-size: 14px;
+      color: #999;
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <h1>Jhon & Tatiana</h1>
+  <h2>¡Nos casamos!</h2>
+
+  <p class="info">
+    Con la bendición de Dios y nuestros padres,<br>
+    tenemos el honor de invitarte a celebrar<br>
+    nuestro matrimonio
+  </p>
+
+  <!-- Cuenta regresiva -->
+  <div class="contador" id="contador"></div>
+
+  <!-- Imagen principal -->
+  <img id="imagen" class="foto" src="img/imagen 1.jpeg">
+
+  <p class="info">
+    📅 13 de Marzo de 2027<br>
+    ⏰ 4:00 PM<br>
+    📍 Hacienda La Primavera
+  </p>
+
+  <!-- Código de vestimenta -->
+  <div class="dresscode">
+    <p class="info"><strong>👗 Código de vestimenta</strong></p>
+    <p class="info">Formal elegante</p>
+    <p class="info">Colores sugeridos: beige, champagne, pastel</p>
+  </div>
+
+  <!-- Botones -->
+  <div>
+    <button onclick="cambiarImagen()">📸 Ver más fotos</button>
+    <button onclick="verUbicacion()">📍 Ver ubicación</button>
+    <button onclick="confirmar()">✅ Confirmar asistencia</button>
+  </div>
+
+  <!-- Música -->
+  <p class="info">🎵 Nuestra canción</p>
+  <audio controls autoplay loop>
+    <source src="audio/ti amo redimi.mp4" type="audio/mpeg">
+  </audio>
+
+  <footer>
+    Con amor ❤️<br>
+    Jhon & Tatiana
+  </footer>
+</div>
+
+<script>
+  // 🔹 CONFIGURA AQUÍ LA FECHA DE LA BODA (AÑO, MES-1, DÍA, HORA, MINUTOS)
+  const fechaBoda = new Date(2027, 3, 13, 16, 0); // 20 Julio 2026 - 4:00 PM
+
+  function actualizarContador() {
+    const ahora = new Date();
+    const diferencia = fechaBoda - ahora;
+
+    if (diferencia <= 0) {
+      document.getElementById("contador").innerHTML = "💍 ¡Hoy es el gran día!";
+      return;
+    }
+
+    const dias = Math.floor(diferencia / (1000 * 60 * 60 * 24));
+    const horas = Math.floor((diferencia / (1000 * 60 * 60)) % 24);
+    const minutos = Math.floor((diferencia / (1000 * 60)) % 60);
+    const segundos = Math.floor((diferencia / 1000) % 60);
+
+    document.getElementById("contador").innerHTML =
+      `⏳ Faltan ${dias} días, ${horas} h, ${minutos} min, ${segundos} s`;
+  }
+
+  setInterval(actualizarContador, 1000);
+  actualizarContador();
+
+  // Galería de fotos
+  const imagenes = [
+    "img/imagen 1.jpeg",
+    "img/imagen 2.jpeg",
+    "img/imagen 3.jpeg",
+    "img/imagen 4.jpeg"
+  ];
+  let indice = 0;
+
+  function cambiarImagen() {
+    indice = (indice + 1) % imagenes.length;
+    document.getElementById("imagen").src = imagenes[indice];
+  }
+
+  // Ubicación
+  function verUbicacion() {
+    window.open("https://maps.app.goo.gl/JSq78diQr2WzAtgw9", "_blank");
+  }
+
+  // Confirmación por WhatsApp
+  function confirmar() {
+    const mensaje = "Hola 😊 Confirmo mi asistencia a su boda 💍🎉";
+    const telefono = "573123629632"; // tu número real
+    window.open(`https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`);
+  }
+</script>
+
+</body>
+</html>
