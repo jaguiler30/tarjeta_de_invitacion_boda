@@ -45,3 +45,10 @@ function limpiar(texto) {
   texto = String(texto || '').slice(0, 500);
   return /^[=+\-@]/.test(texto) ? "'" + texto : texto;
 }
+
+AKfycbwTQzTzYyDnIgROumpMFH0giDbLn-Kpan80VYHJLiHBdjFJZNKh-6RcSur-LR24TZyOaQ
+
+https://script.google.com/macros/s/AKfycbwTQzTzYyDnIgROumpMFH0giDbLn-Kpan80VYHJLiHBdjFJZNKh-6RcSur-LR24TZyOaQ/exec
+
+https://photos.app.goo.gl/QKcxtEjeMhv8XNyp7
+
