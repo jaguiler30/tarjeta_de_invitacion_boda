@@ -313,6 +313,12 @@ section > *:not(.ramo){position:relative;z-index:1}
 #confirmar .btn{margin:14px 0}
 .borde-ondas{display:block;width:100%;height:18px;margin:0}
 
+/* Pase con los cupos reservados */
+.pase{display:inline-block;margin:8px 0 6px;padding:10px 30px 8px;background:var(--papel) var(--ruido);color:var(--cafeOsc);font-family:'Caveat',cursive;font-size:21px;line-height:1.1;border-radius:10px;outline:2px dashed var(--terracota2);outline-offset:-6px;filter:var(--sombra);transform:rotate(-2deg)}
+.pase span{display:block}
+.pase b{display:block;font-family:'Oswald',sans-serif;font-weight:700;font-size:30px;letter-spacing:1px;text-transform:uppercase;color:var(--terracota2);margin:2px 0}
+.pase[hidden]{display:none}
+
 footer{padding:34px 20px 90px;font-family:'Caveat',cursive;font-size:24px;color:var(--cafe)}
 footer b{font-family:'Kaushan Script',cursive;font-weight:400;font-size:32px;color:var(--cafeOsc);display:block}
 
@@ -559,7 +565,7 @@ footer b{font-family:'Kaushan Script',cursive;font-weight:400;font-size:32px;col
     <svg class="ramo br peq"><use href="#ramo"/></svg>
 
     <div class="revelar">
-      <h2 class="titulo-script">Reserva la fecha</h2>
+      <h2 class="titulo-script">Reserva las fechas</h2>
     </div>
 
     <!-- Calendario dentro del sobre (se genera solo con la fecha del CONFIG) -->
@@ -695,6 +701,7 @@ footer b{font-family:'Kaushan Script',cursive;font-weight:400;font-size:32px;col
     <div class="revelar">
       <p class="texto-mano" style="font-size:28px;margin-bottom:0">Confírmanos tu asistencia</p>
       <p class="texto-mano" style="margin-top:0">antes del <span id="fechaLimite"></span></p>
+      <div class="pase" id="pase" hidden><span>Hemos reservado</span><b id="paseCupos"></b><span>en su honor</span></div>
       <button class="btn crema" id="btnConfirmar">✅ Confirmar aquí</button>
       <p class="texto-mano">Para no perderte ningún momento de nuestra historia, agradecemos tu puntualidad.</p>
       <div class="cinta script derecha"><span>¡Te esperamos!</span></div>
@@ -736,7 +743,8 @@ footer b{font-family:'Kaushan Script',cursive;font-weight:400;font-size:32px;col
     <label for="fMensaje">Mensaje para los novios (opcional)</label>
     <textarea id="fMensaje" rows="3" placeholder="Restricciones alimentarias, un saludo..."></textarea>
 
-    <button type="submit" class="btn">Enviar por WhatsApp</button>
+    <button type="submit" class="btn" id="btnEnviar">Enviar confirmación</button>
+    <p class="c" id="msjEnvio" style="margin-top:10px;display:none"></p>
   </form>
 </div>
 
@@ -748,10 +756,12 @@ footer b{font-family:'Kaushan Script',cursive;font-weight:400;font-size:32px;col
 const CONFIG = {
   // Fecha de la boda: (AÑO, MES-1, DÍA, HORA, MINUTOS) → marzo = 2
   fechaBoda: new Date(2027, 2, 13, 16, 0),
+  diasCalendario: [13, 14],                         // días marcados con corazón en el calendario (la cuenta regresiva va a fechaBoda)
   fechaLimite: "13 de febrero de 2027",            // fecha límite para confirmar
   cancion: "audio/eres_mi_sueno.mp3",              // canción de fondo (archivo dentro de la carpeta audio)
   mapa: "https://www.google.com/maps/search/?api=1&query=4.105850218214791,-73.55338350005091", // ubicación (coordenadas)
-  whatsapp: "573123629632",                          // número que recibe las confirmaciones
+  whatsapp: "573123629632",                          // se usa solo si "confirmaciones" está vacío
+  confirmaciones: "",   // URL de la hoja de Google (Apps Script, termina en /exec). Vacío = confirma por WhatsApp
   album: "",       // enlace del álbum compartido (Google Fotos, etc.) para el QR. Vacío = no se muestra QR
   cuposPorDefecto: 1
 };
@@ -776,8 +786,12 @@ try {
 
 document.getElementById("nombreInvitado").textContent = invitado || "Querido invitado";
 document.getElementById("cuposInvitado").textContent =
-  cupos ? `Cupos reservados (${cupos})` : "Te invitamos a nuestra boda";
+  "Te invitamos a nuestra boda";
 document.getElementById("fechaLimite").textContent = CONFIG.fechaLimite;
+if (cupos) {   // pase con los cupos (solo si el enlace trae cupos)
+  document.getElementById("paseCupos").textContent = cupos === 1 ? "1 lugar" : `${cupos} lugares`;
+  document.getElementById("pase").hidden = false;
+}
 document.getElementById("btnMapa").href = CONFIG.mapa;
 document.getElementById("musica").src = CONFIG.cancion;
 
@@ -859,7 +873,8 @@ actualizarContador();
   const vacios = (new Date(anio, mes, 1).getDay() + 6) % 7;      // lunes = 0
   const dias = new Date(anio, mes + 1, 0).getDate();
   html += "<span></span>".repeat(vacios);
-  for(let d = 1; d <= dias; d++) html += `<span${d === f.getDate() ? ' class="boda"' : ""}>${d}</span>`;
+  const marcados = CONFIG.diasCalendario || [f.getDate()];
+  for(let d = 1; d <= dias; d++) html += `<span${marcados.includes(d) ? ' class="boda"' : ""}>${d}</span>`;
   document.getElementById("calGrid").innerHTML = html;
 })();
 
@@ -916,12 +931,38 @@ document.querySelectorAll('input[name="asiste"]').forEach(r => r.onchange = () =
   document.getElementById("grupoPersonas").style.display = r.value === "si" ? "" : "none";
 });
 
-document.getElementById("formRsvp").addEventListener("submit", e => {
+const formRsvp = document.getElementById("formRsvp");
+
+formRsvp.addEventListener("submit", async e => {
   e.preventDefault();
   const nombre = document.getElementById("fNombre").value.trim();
   const asiste = document.querySelector('input[name="asiste"]:checked').value === "si";
-  const n = fPersonas.value;
+  const n = asiste ? fPersonas.value : "0";
   const msj = document.getElementById("fMensaje").value.trim();
+
+  // --- Opción 1: guardar en la hoja de Google (recomendado) ---
+  if (CONFIG.confirmaciones) {
+    const btn = document.getElementById("btnEnviar"), aviso = document.getElementById("msjEnvio");
+    btn.disabled = true; btn.textContent = "Enviando…";
+    try {
+      await fetch(CONFIG.confirmaciones, {
+        method: "POST", mode: "no-cors",
+        body: new URLSearchParams({ nombre, asiste: asiste ? "Sí" : "No", personas: n, cupos: String(cupos || ""), mensaje: msj })
+      });
+      formRsvp.innerHTML = `
+        <button type="button" class="cerrar" onclick="modal.classList.remove('abierto')" aria-label="Cerrar">×</button>
+        <h3>${asiste ? "¡Gracias!" : "¡Gracias por avisarnos!"}</h3>
+        <p class="c" style="font-size:16px">${asiste
+          ? "Tu asistencia quedó confirmada. ¡Te esperamos el 13 de marzo! 🤎"
+          : "Lamentamos que no puedas acompañarnos. ¡Gracias por tu cariño! 🤎"}</p>`;
+    } catch (err) {
+      btn.disabled = false; btn.textContent = "Enviar confirmación";
+      aviso.style.display = ""; aviso.textContent = "No se pudo enviar. Revisa tu conexión e intenta de nuevo.";
+    }
+    return;
+  }
+
+  // --- Opción 2: si no hay hoja configurada, se confirma por WhatsApp ---
   let texto = `¡Hola Jhon y Tatiana! 💍\nSoy ${nombre}.\n`;
   texto += asiste
     ? `✅ Confirmo mi asistencia a su boda.\n👥 Asistiremos: ${n} ${n == 1 ? "persona" : "personas"}.`
