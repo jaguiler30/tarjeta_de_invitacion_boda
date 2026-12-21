@@ -759,8 +759,20 @@ const CONFIG = {
 /* ---------- Invitado personalizado por enlace ----------
    Ejemplo: index.html?invitado=Jorge%20Ospina%20y%20Esposa&cupos=2   */
 const params = new URLSearchParams(location.search);
-const invitado = (params.get("invitado") || "").trim();
-const cupos = parseInt(params.get("cupos"), 10) || 0;
+let invitado = (params.get("invitado") || "").trim();
+let cupos = parseInt(params.get("cupos"), 10) || 0;
+
+// Guardar el nombre en el celular del invitado y limpiar la barra de dirección,
+// para que no se vea "?invitado=...&cupos=..." (y si recarga, el nombre sigue ahí)
+try {
+  if (invitado) {
+    localStorage.setItem("boda_invitado", JSON.stringify({ invitado, cupos }));
+    history.replaceState(null, "", location.pathname);
+  } else {
+    const guardado = JSON.parse(localStorage.getItem("boda_invitado") || "null");
+    if (guardado) { invitado = guardado.invitado || ""; cupos = guardado.cupos || 0; }
+  }
+} catch (e) { /* si el navegador no permite guardar, se muestra igual con el enlace */ }
 
 document.getElementById("nombreInvitado").textContent = invitado || "Querido invitado";
 document.getElementById("cuposInvitado").textContent =
