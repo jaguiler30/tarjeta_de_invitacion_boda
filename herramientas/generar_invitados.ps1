@@ -46,15 +46,40 @@ Abriendo tu invitación… <a href="{DESTINO}">toca aquí</a> si no abre sola.
 </html>
 '@
 
-# Se regenera completa cada vez
-if (Test-Path $salida) { Remove-Item $salida -Recurse -Force }
-New-Item -ItemType Directory -Path $salida | Out-Null
-
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $usados = @{}
 $lineas = @()
 
-$filas = Get-Content -Path $lista -Encoding UTF8 | ConvertFrom-Csv -Delimiter ';'
+# 1) Leer la lista (aunque esté abierta en Excel). Si no se puede, se detiene SIN borrar nada.
+try {
+    $fs = New-Object IO.FileStream($lista, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
+    $ms = New-Object IO.MemoryStream
+    $fs.CopyTo($ms); $fs.Close()
+    $bytes = $ms.ToArray()
+} catch {
+    Write-Host "No se pudo leer herramientas\invitados.csv." -ForegroundColor Red
+    Write-Host "Cierra el archivo en Excel (o en el programa donde esté abierto) y vuelve a ejecutar el comando." -ForegroundColor Yellow
+    Write-Host "No se borró ni se cambió nada." -ForegroundColor Yellow
+    exit 1
+}
+
+# Entiende UTF-8 o el formato de Excel (Windows-1252), para que ñ y tildes salgan bien
+try {
+    $texto = (New-Object System.Text.UTF8Encoding($false, $true)).GetString($bytes)
+} catch {
+    $texto = [Text.Encoding]::GetEncoding(1252).GetString($bytes)
+}
+$texto = $texto.TrimStart([char]0xFEFF)
+$filas = @($texto -split "`r?`n" | Where-Object { $_.Trim() } | ConvertFrom-Csv -Delimiter ';')
+
+if ($filas.Count -eq 0) {
+    Write-Host "La lista está vacía. No se borró ni se cambió nada." -ForegroundColor Yellow
+    exit 1
+}
+
+# 2) Ahora sí, regenerar la carpeta i completa
+if (Test-Path $salida) { Remove-Item $salida -Recurse -Force }
+New-Item -ItemType Directory -Path $salida | Out-Null
 foreach ($fila in $filas) {
     $nombre = "$($fila.nombre)".Trim()
     if (-not $nombre) { continue }
