@@ -319,6 +319,11 @@ section > *:not(.ramo){position:relative;z-index:1}
 .pase b{display:block;font-family:'Oswald',sans-serif;font-weight:700;font-size:30px;letter-spacing:1px;text-transform:uppercase;color:var(--terracota2);margin:2px 0}
 .pase[hidden]{display:none}
 
+/* Botón del álbum (para quien ve la tarjeta en el celular) */
+.btn[hidden]{display:none}
+#btnAlbum{margin-top:4px}
+#qr.clic{cursor:pointer}
+
 footer{padding:34px 20px 90px;font-family:'Caveat',cursive;font-size:24px;color:var(--cafe)}
 footer b{font-family:'Kaushan Script',cursive;font-weight:400;font-size:32px;color:var(--cafeOsc);display:block}
 
@@ -642,7 +647,8 @@ footer b{font-family:'Kaushan Script',cursive;font-weight:400;font-size:32px;col
       </div>
       <div class="polaroid"><img src="img/historia_3.jpg" alt="Jhon y Tatiana" style="object-position:50% 32%"><div class="pie">📸 ¡Cheese!</div></div>
     </div>
-    <p class="texto-mano revelar">Escanea el código QR para compartir las fotos y videos que captures en nuestro gran día</p>
+    <p class="texto-mano revelar">Escanea el código QR o toca el botón para compartir las fotos y videos que captures en nuestro gran día</p>
+    <div class="revelar"><a class="btn" id="btnAlbum" href="#" target="_blank" rel="noopener" hidden>📷 Abrir el álbum</a></div>
   </section>
 
   <!-- =========================================================
@@ -762,7 +768,7 @@ const CONFIG = {
   mapa: "https://www.google.com/maps/search/?api=1&query=4.105850218214791,-73.55338350005091", // ubicación (coordenadas)
   whatsapp: "573123629632",                          // se usa solo si "confirmaciones" está vacío
   confirmaciones: "https://script.google.com/macros/s/AKfycbwTQzTzYyDnIgROumpMFH0giDbLn-Kpan80VYHJLiHBdjFJZNKh-6RcSur-LR24TZyOaQ/exec",   // URL de la hoja de Google (Apps Script, termina en /exec). Vacío = confirma por WhatsApp
-  album: "https://photos.app.goo.gl/QKcxtEjeMhv8XNyp7",// enlace del álbum compartido (Google Fotos, etc.) para el QR. Vacío = no se muestra QR
+  album: "https://photos.app.goo.gl/QKcxtEjeMhv8XNyp7",       // enlace del álbum compartido (Google Fotos, etc.) para el QR. Vacío = no se muestra QR
   cuposPorDefecto: 1
 };
 
@@ -903,6 +909,11 @@ dibujarOndas();
   const caja = document.getElementById("qr");
   if(CONFIG.album && window.QRCode){
     new QRCode(caja, { text: CONFIG.album, width: 160, height: 160, colorDark: "#4e3324", colorLight: "#fffaf1" });
+    // En el celular no se puede escanear la propia pantalla: el QR y el botón abren el álbum con un toque
+    caja.classList.add("clic");
+    caja.addEventListener("click", () => window.open(CONFIG.album, "_blank", "noopener"));
+    const btn = document.getElementById("btnAlbum");
+    btn.href = CONFIG.album; btn.hidden = false;
   } else {
     caja.innerHTML = '<div class="qr-vacio">Aquí va el QR de nuestro álbum</div>';
   }
